@@ -59,6 +59,8 @@
       serviceConfig = {
         ExecStart = "${pkgs.sendspin-go}/bin/sendspin-go -daemon";
         ExecStartPost = "${pkgs.bash}/bin/bash -c \"(journalctl -u %n -fn 0 | grep --line-buffered 'Burst sample 1/8 timed out' | while read -r _; do systemctl restart %n ; done) &\"";
+        Restart = "on-failure";
+        RestartSec = "5s";
         SupplementaryGroups = [ "pipewire" ];
       };
       wantedBy = [ "multi-user.target" ];
