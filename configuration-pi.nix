@@ -30,4 +30,6 @@
   };
 
   hardware.enableRedistributableFirmware = true;
+
+  services.sendspin.staticDelayMs = 84;
 }

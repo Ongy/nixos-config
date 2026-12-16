@@ -1,7 +1,18 @@
 { config, pkgs, lib, ... }:
 
-{
-  security.rtkit.enable = true;
+let
+  cfg = config.services.sendspin;
+in {
+  options.services.sendspin = {
+    staticDelayMs = lib.mkOption {
+      type = lib.types.nullOr lib.types.int;
+      default = null;
+      description = "Optional static delay in milliseconds passed to sendspin-go via -static-delay-ms.";
+    };
+  };
+
+  config = {
+    security.rtkit.enable = true;
 
   services.pipewire = {
     enable = true;
@@ -57,7 +68,8 @@
         "wireplumber.service"
       ];
       serviceConfig = {
-        ExecStart = "${pkgs.sendspin-go}/bin/sendspin-go -daemon";
+        ExecStart = "${pkgs.sendspin-go}/bin/sendspin-go -daemon"
+          + lib.optionalString (cfg.staticDelayMs != null) " -static-delay-ms ${toString cfg.staticDelayMs}";
         ExecStartPost = "${pkgs.bash}/bin/bash -c \"(journalctl -u %n -fn 0 | grep --line-buffered 'Burst sample 1/8 timed out' | while read -r _; do systemctl restart %n ; done) &\"";
         Restart = "on-failure";
         RestartSec = "5s";
@@ -70,5 +82,6 @@
         LD_LIBRARY_PATH = lib.makeLibraryPath [ pkgs.libpulseaudio ];
       };
     };
+  };
   };
 }
