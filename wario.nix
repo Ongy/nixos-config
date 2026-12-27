@@ -1,5 +1,20 @@
 { pkgs, lib, ... }:
 
+let
+  # Stock nixpkgs aarch64 Chromium is already built with use_v4l2_codec=true;
+  # overriding commandLineArgs only rebuilds the lightweight wrapper, not Chromium.
+  chromiumPkg = pkgs.chromium.override {
+    commandLineArgs = lib.concatStringsSep " " [
+      "--ozone-platform-hint=auto"
+      "--enable-features=AcceleratedVideoDecoder,AcceleratedVideoDecodeLinuxGL,AcceleratedVideoDecodeLinuxZeroCopyGL"
+      "--ignore-gpu-blocklist"
+      "--enable-gpu-rasterization"
+      "--enable-zero-copy"
+      "--no-first-run"
+      "--no-default-browser-check"
+    ];
+  };
+in
 {
   imports = [
     ./rock5b-plus.nix
@@ -18,6 +33,36 @@
     bluetooth.enable = true;
   };
 
+  # Single declarative Wi-Fi connection with credentials injected at runtime via
+  # /etc/nixos/wifi-secrets (chmod 600, owned by root), keeping secrets out of
+  # this public repository and the Nix store:
+  #   WIFI_SSID=YourNetworkName
+  #   WIFI_PASSWORD=YourWifiPassword
+  networking.networkmanager = {
+    enable = true;
+    ensureProfiles = {
+      environmentFiles = [ "/etc/nixos/wifi-secrets" ];
+      profiles.wifi = {
+        connection = {
+          id = "wifi";
+          type = "wifi";
+          autoconnect = true;
+        };
+        wifi = {
+          mode = "infrastructure";
+          ssid = "$WIFI_SSID";
+        };
+        wifi-security = {
+          # Use "sae" instead of "wpa-psk" if your AP is WPA3-only.
+          key-mgmt = "wpa-psk";
+          psk = "$WIFI_PASSWORD";
+        };
+        ipv4.method = "auto";
+        ipv6.method = "auto";
+      };
+    };
+  };
+
   # HDMI / media audio via PipeWire
   security.rtkit.enable = true;
   services.pipewire = {
@@ -26,25 +71,37 @@
     pulse.enable = true;
   };
 
-  # Access to /dev/dri/* (Panthor), /dev/video* (V4L2 stateless decoders), audio, and input
-  users.users.ongy.extraGroups = [ "video" "render" "audio" "input" ];
+  # Autostart Chromium inside Cage on tty1 as user `ongy`.
+  services.cage = {
+    enable = true;
+    user = "ongy";
+    program = "${chromiumPkg}/bin/chromium";
+    extraArguments = [ "-s" ];
+    environment = {
+      NIXOS_OZONE_WL = "1";
+      # Allow Cage/wlroots to start even when no keyboard/mouse is attached at boot.
+      WLR_LIBINPUT_NO_DEVICES = "1";
+    };
+  };
 
-  # Ensure Chromium uses Wayland natively once a Wayland compositor is started
-  # (required for zero-copy V4L2 DMABUF rendering on Panthor).
+  # Restart Cage + Chromium automatically if it crashes or exits.
+  systemd.services."cage-tty1" = {
+    serviceConfig = {
+      Restart = "always";
+      RestartSec = "3s";
+    };
+    unitConfig.StartLimitIntervalSec = 0;
+  };
+
+  # Access to /dev/dri/* (Panthor), /dev/video* (V4L2 stateless decoders), audio, input, and NetworkManager
+  users.users.ongy.extraGroups = [ "video" "render" "audio" "input" "networkmanager" ];
+
+  # Ensure Chromium uses Wayland natively (required for zero-copy V4L2 DMABUF rendering on Panthor).
   environment.sessionVariables.NIXOS_OZONE_WL = "1";
 
-  # Stock nixpkgs aarch64 Chromium is already built with use_v4l2_codec=true;
-  # overriding commandLineArgs only rebuilds the lightweight wrapper, not Chromium.
   environment.systemPackages = with pkgs; [
-    (chromium.override {
-      commandLineArgs = lib.concatStringsSep " " [
-        "--ozone-platform-hint=auto"
-        "--enable-features=AcceleratedVideoDecoder,AcceleratedVideoDecodeLinuxGL,AcceleratedVideoDecodeLinuxZeroCopyGL"
-        "--ignore-gpu-blocklist"
-        "--enable-gpu-rasterization"
-        "--enable-zero-copy"
-      ];
-    })
+    cage
+    chromiumPkg
     v4l-utils
     mesa-demos
   ];
