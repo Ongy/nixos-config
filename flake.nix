@@ -19,10 +19,14 @@
       url = "github:jacopone/antigravity-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    view-server = {
+      url = "github:Ongy/view-server";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
   };
 
- outputs = { self, nixpkgs, nixos-hardware, home-manager, lanzaboote, antigravity-cli-nix, antigravity-nix }: 
+ outputs = { self, nixpkgs, nixos-hardware, home-manager, lanzaboote, antigravity-cli-nix, antigravity-nix, view-server }: 
     let
       sendspin-overlay = final: prev: {
         sendspin-go = prev.sendspin-go.overrideAttrs (oldAttrs: rec {
@@ -117,6 +121,7 @@
     };
     nixosConfigurations.wario = nixpkgs.lib.nixosSystem {
       system = "aarch64-linux";
+      specialArgs = { inherit view-server; };
       modules = [
         ./common.nix
         ./server.nix

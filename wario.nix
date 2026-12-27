@@ -1,6 +1,8 @@
-{ pkgs, lib, ... }:
+{ pkgs, lib, view-server, ... }:
 
 let
+  viewServerPkg = view-server.packages.${pkgs.stdenv.hostPlatform.system}.default;
+
   # Stock nixpkgs aarch64 Chromium is already built with use_v4l2_codec=true;
   # overriding commandLineArgs only rebuilds the lightweight wrapper, not Chromium.
   chromiumPkg = pkgs.chromium.override {
@@ -95,6 +97,22 @@ in
     unitConfig.StartLimitIntervalSec = 0;
   };
 
+  networking.firewall.allowedTCPPorts = [ 3000 ];
+
+  systemd.services.view-server = {
+    description = "Video view-queue server for Chromium CDP";
+    after = [ "network-online.target" "cage-tty1.service" ];
+    wants = [ "network-online.target" "cage-tty1.service" ];
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig = {
+      User = "ongy";
+      Group = "users";
+      ExecStart = "${viewServerPkg}/bin/view-server --bind 0.0.0.0:3000 --cdp-url http://127.0.0.1:9222";
+      Restart = "always";
+      RestartSec = "3s";
+    };
+  };
+
   # Access to /dev/dri/* (Panthor), /dev/video* (V4L2 stateless decoders), audio, input, and NetworkManager
   users.users.ongy.extraGroups = [ "video" "render" "audio" "input" "networkmanager" ];
 
@@ -104,6 +122,7 @@ in
   environment.systemPackages = with pkgs; [
     cage
     chromiumPkg
+    viewServerPkg
     v4l-utils
     mesa-demos
   ];
