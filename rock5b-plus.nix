@@ -18,9 +18,10 @@
 
     # Support booting/accessing either M.2 NVMe slot (PCIe3 x2+x2),
     # soldered onboard eMMC, microSD, USB, and SPI NOR.
+    # Note: CONFIG_PCIE_ROCKCHIP_DW_HOST (RK3588 DesignWare PCIe host) is a bool
+    # built into the kernel image, so it has no loadable module.
     initrd.availableKernelModules = [
       "nvme"
-      "pcie_dw_rockchip"
       "phy_rockchip_snps_pcie3"
       "phy_rockchip_naneng_combphy"
       "sdhci_of_dwcmshc"
