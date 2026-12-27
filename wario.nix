@@ -98,6 +98,11 @@ in
     unitConfig.StartLimitIntervalSec = 0;
   };
 
+  # Prevent `nixos-rebuild switch` from starting autovt@tty1 / getty@tty1,
+  # which conflicts with cage-tty1 and kills Cage.
+  systemd.services."getty@tty1".enable = false;
+  systemd.services."autovt@tty1".enable = false;
+
   networking.firewall.allowedTCPPorts = [ 3000 ];
 
   systemd.services.view-server = {
