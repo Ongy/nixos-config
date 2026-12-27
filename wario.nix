@@ -1,11 +1,12 @@
-{ pkgs, lib, view-server, ... }:
+{ pkgs, lib, view-server, nixpkgs-unstable, ... }:
 
 let
+  pkgsUnstable = nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system};
   viewServerPkg = view-server.packages.${pkgs.stdenv.hostPlatform.system}.default;
 
   # Stock nixpkgs aarch64 Chromium is already built with use_v4l2_codec=true;
   # overriding commandLineArgs only rebuilds the lightweight wrapper, not Chromium.
-  chromiumPkg = pkgs.chromium.override {
+  chromiumPkg = pkgsUnstable.chromium.override {
     commandLineArgs = lib.concatStringsSep " " [
       "--ozone-platform-hint=auto"
       "--enable-features=AcceleratedVideoDecoder,AcceleratedVideoDecodeLinuxGL,AcceleratedVideoDecodeLinuxZeroCopyGL"

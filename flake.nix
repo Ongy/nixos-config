@@ -1,6 +1,7 @@
 {
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
 
     home-manager.url = "github:nix-community/home-manager/release-26.05";
@@ -26,7 +27,7 @@
 
   };
 
- outputs = { self, nixpkgs, nixos-hardware, home-manager, lanzaboote, antigravity-cli-nix, antigravity-nix, view-server }: 
+ outputs = { self, nixpkgs, nixpkgs-unstable, nixos-hardware, home-manager, lanzaboote, antigravity-cli-nix, antigravity-nix, view-server }: 
     let
       sendspin-overlay = final: prev: {
         sendspin-go = prev.sendspin-go.overrideAttrs (oldAttrs: rec {
@@ -121,7 +122,7 @@
     };
     nixosConfigurations.wario = nixpkgs.lib.nixosSystem {
       system = "aarch64-linux";
-      specialArgs = { inherit view-server; };
+      specialArgs = { inherit view-server nixpkgs-unstable; };
       modules = [
         ./common.nix
         ./server.nix
