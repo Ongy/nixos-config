@@ -12,6 +12,8 @@ let
       "--enable-zero-copy"
       "--no-first-run"
       "--no-default-browser-check"
+      "--remote-debugging-port=9222"
+      "--autoplay-policy=no-user-gesture-required"
     ];
   };
 in
