@@ -115,5 +115,35 @@
         }
       ];
     };
+    nixosConfigurations.wario = nixpkgs.lib.nixosSystem {
+      system = "aarch64-linux";
+      modules = [
+        ./common.nix
+        ./server.nix
+        ./wario.nix
+
+        {
+          networking = {
+            hostName = "wario";
+          };
+        }
+      ];
+    };
+    nixosConfigurations.rock5bp = nixpkgs.lib.nixosSystem {
+      system = "aarch64-linux";
+      modules = [
+        ./common.nix
+        ./server.nix
+        ./rock5bp-sd.nix
+
+        {
+          networking = {
+            hostName = "rock5bp";
+          };
+        }
+      ];
+    };
+    packages.aarch64-linux.rock5bp-sd-image =
+      self.nixosConfigurations.rock5bp-sd.config.system.build.sdImage;
   };
 }
