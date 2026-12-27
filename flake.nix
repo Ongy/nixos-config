@@ -129,7 +129,7 @@
         }
       ];
     };
-    nixosConfigurations.rock5bp = nixpkgs.lib.nixosSystem {
+    nixosConfigurations.rock5bp-sd = nixpkgs.lib.nixosSystem {
       system = "aarch64-linux";
       modules = [
         ./common.nix
